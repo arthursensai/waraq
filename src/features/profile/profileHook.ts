@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  deleteAccount,
   fetchProfile,
   handleOnBoarding,
   updateImage,
@@ -78,6 +79,27 @@ export const useUpdateProfile = () => {
       toast.success("Your profile was successfully updated", { id: toastId });
 
       queryClient.invalidateQueries({ queryKey: ["profile"] });
+    },
+  });
+};
+
+export const useDeleteAccount = () => {
+  const toastId = "delete-account";
+  const router = useRouter();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: deleteAccount,
+    onMutate: () => {
+      toast.loading("Deleting your account...", { id: toastId });
+    },
+    onError: (error: Error) => {
+      toast.error(error.message, { id: toastId });
+    },
+    onSuccess: () => {
+      toast.success("Your account was deleted", { id: toastId });
+      queryClient.clear();
+      router.push("/");
     },
   });
 };

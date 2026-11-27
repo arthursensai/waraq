@@ -73,7 +73,7 @@ export const fetchProfile = async () => {
   const { data, error } = await supabase
     .from("profile_with_image")
     .select("*")
-    .single();
+    .maybeSingle();
 
   if (error) {
     throw new Error("error getting user's profile");
@@ -150,4 +150,20 @@ export const updateProfile = async ({
   }
 
   return data;
+};
+
+export const deleteAccount = async () => {
+  const res = await fetch("/api/account", { method: "DELETE" });
+
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new Error(body?.error ?? "Error deleting your account");
+  }
+
+  // The auth user no longer exists; clear the local session. Ignore errors
+  // because the server-side session is already gone.
+  const supabase = createClient();
+  await supabase.auth.signOut().catch(() => null);
+
+  return true;
 };

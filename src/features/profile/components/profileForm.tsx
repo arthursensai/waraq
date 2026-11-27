@@ -15,6 +15,7 @@ import { useFetchProfile, useUpdateProfile } from "../profileHook";
 import { ImagePicker } from "@/components/ui/image-picker";
 import { Skeleton } from "@/components/ui/skeleton";
 import LogoutButton from "../../auth/components/logoutDialog";
+import DeleteAccountButton from "./deleteAccount";
 
 const ProfileForm = () => {
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -106,8 +107,9 @@ const ProfileForm = () => {
         <Button type="submit">Update profile</Button>
       </form>
 
-      <div className="border-t border-border pt-4">
+      <div className="border-t border-border pt-4 flex flex-wrap gap-2">
         <LogoutButton />
+        <DeleteAccountButton />
       </div>
     </div>
   );
