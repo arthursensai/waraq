@@ -1,0 +1,40 @@
+---
+title: "Building Waraq: From Idea to a Full-Stack Application"
+slug: "building-waraq-from-idea-to-full-stack-app"
+description: "An engineering account of how Waraq, a personal reading library, was designed and built with Next.js, TypeScript, and Supabase."
+excerpt: "What Waraq is, why it exists, and the architecture it ended up with."
+publishedAt: "2026-12-03"
+author: "arthur"
+category: "engineering-journal"
+tags: ["next.js", "supabase", "architecture"]
+language: "en"
+draft: true
+---
+
+> **Outline only.** Every technical statement below is verified against the repository (README.md and source layout). Motivation, timeline, mistakes, and lessons must come from the author; nothing is invented here.
+
+## What Waraq does
+
+Verified from the repository README: users upload PDFs, read them in the browser, remember the last page per document, attach notes, and link documents to multiple authors.
+
+## Stack (verified from `package.json`)
+
+| Layer | Technology |
+| --- | --- |
+| Framework | Next.js 16, App Router |
+| Language | TypeScript |
+| Data and auth | Supabase (PostgreSQL, Auth) |
+| Forms and data | TanStack Form, TanStack Query, Zod |
+| Uploads | UploadThing |
+| PDF rendering | EmbedPDF, mupdf, pdfjs-dist |
+
+## Repository layout
+
+The repository keeps routing in `app/` and business logic in `src/features/<domain>/`, each with an API layer, a query hook, a Zod schema, and components.
+
+## TODO (author to supply)
+
+- Why this project, and the date work started.
+- Why Supabase over alternatives, and what was considered.
+- Real problems hit, and how they were solved.
+- Anything measured (only include numbers that were actually measured).

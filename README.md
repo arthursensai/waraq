@@ -60,6 +60,14 @@ Each feature under `src/features/` is self-contained: API layer, React Query hoo
 
 ---
 
+## Blog (Waraq Journal)
+
+A bilingual (English / Arabic) editorial blog lives under `/blog/en` and `/blog/ar`.
+Articles are MDX files in `content/blog/`; see [`content/blog/README.md`](content/blog/README.md)
+for how to write and publish one. Blog code: `app/blog/`, `components/blog/`, `lib/blog/`.
+
+---
+
 ## Getting Started
 
 ### Prerequisites

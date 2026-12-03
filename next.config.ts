@@ -7,6 +7,13 @@ const nextConfig: NextConfig = {
   experimental: {
     proxyClientMaxBodySize: `${MAX_SIZE_MB}mb`,
   },
+  async redirects() {
+    return [
+      // /blog has no content of its own; the language homes are canonical.
+      // Static (not geo/Accept-Language based) on purpose.
+      { source: "/blog", destination: "/blog/en", permanent: true },
+    ];
+  },
   images: {
     remotePatterns: [
       {
