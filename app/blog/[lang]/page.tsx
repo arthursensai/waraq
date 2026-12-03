@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { CATEGORIES, blogPath, isLang, type Lang } from "@/lib/blog/config";
 import { t } from "@/lib/blog/i18n";
 import { getFeatured, getPosts, getPostsByCategory } from "@/lib/blog/content";
-import { pageMetadata, websiteJsonLd } from "@/lib/blog/seo";
+import { homeMetadata } from "@/lib/blog/home-seo";
+import { websiteJsonLd } from "@/lib/blog/seo";
 import { JsonLd } from "@/components/blog/json-ld";
 import { LangBar } from "@/components/blog/shell";
 import { LanguageSwitcher } from "@/components/blog/language-switcher";
@@ -17,17 +18,10 @@ type Props = { params: Promise<{ lang: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang } = await params;
   if (!isLang(lang)) return {};
-  const d = t(lang);
-  const hasPosts = getPosts(lang).length > 0;
-  const meta = pageMetadata({
-    lang,
-    title: `${d.siteName} — ${d.heroTitle}`,
-    description: d.tagline,
-    path: blogPath(lang),
-    alternates: { en: blogPath("en"), ar: blogPath("ar") },
+  return homeMetadata(lang, {
+    en: getPosts("en").length,
+    ar: getPosts("ar").length,
   });
-  // An empty publication would be a thin page: keep it out of the index.
-  return hasPosts ? meta : { ...meta, robots: { index: false, follow: true } };
 }
 
 export default async function BlogHome({ params }: Props) {

@@ -5,6 +5,7 @@ import {
   getPosts,
   getTranslation,
 } from "@/lib/blog/content";
+import { isHomeIndexable } from "@/lib/blog/home-seo";
 
 /**
  * Covers the blog only. The rest of the app is behind authentication (see
@@ -27,7 +28,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.6,
       alternates: { languages: aboutAlt },
     });
-    if (posts.length === 0) continue; // empty listings are noindex
+    if (!isHomeIndexable(posts.length)) continue; // noindex homes are not listed
 
     entries.push({
       url: absoluteUrl(blogPath(lang)),
