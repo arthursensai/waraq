@@ -1,6 +1,7 @@
 import { ThemeSwitcher } from "../buttons/theme-switcher";
 import Link from "next/link";
 import { Github } from "lucide-react";
+import { WaraqWordmark } from "@/components/brand/logo";
 
 const Footer = () => {
   return (
@@ -24,8 +25,8 @@ const Footer = () => {
           </p>
 
           {/* Center: Brand */}
-          <span className="font-serif text-base font-bold italic text-primary absolute left-1/2 -translate-x-1/2">
-            Waraq
+          <span className="absolute left-1/2 -translate-x-1/2">
+            <WaraqWordmark className="h-5 w-auto" />
           </span>
 
           {/* Right: Legal link + Theme switcher */}

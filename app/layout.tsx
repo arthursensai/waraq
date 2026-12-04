@@ -19,6 +19,30 @@ export const metadata: Metadata = {
   metadataBase: new URL(defaultUrl),
   title: "Waraq",
   description: "the best platform to save your documents",
+  applicationName: "Waraq",
+  manifest: "/favicons/site.webmanifest",
+  // /favicon.ico is served from app/favicon.ico (file convention).
+  icons: {
+    icon: [
+      { url: "/favicons/favicon.svg", type: "image/svg+xml" },
+      { url: "/favicons/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+      { url: "/favicons/favicon-16x16.png", sizes: "16x16", type: "image/png" },
+    ],
+    apple: [{ url: "/favicons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+  openGraph: {
+    type: "website",
+    siteName: "Waraq",
+    title: "Waraq",
+    description: "the best platform to save your documents",
+    images: [{ url: "/og/waraq-og.png", width: 1200, height: 630, alt: "Waraq" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Waraq",
+    description: "the best platform to save your documents",
+    images: ["/og/waraq-og.png"],
+  },
 };
 
 const RootLayout = ({

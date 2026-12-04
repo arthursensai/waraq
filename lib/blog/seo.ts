@@ -13,6 +13,21 @@ import type { Post } from "./content";
 
 type AltMap = Partial<Record<Lang, string>>;
 
+/** Brand social preview used when a page has no image of its own. */
+const DEFAULT_OG_IMAGE = {
+  url: "/og/waraq-og.png",
+  alt: "Waraq",
+  width: 1200,
+  height: 630,
+};
+
+const PUBLISHER_LOGO = {
+  "@type": "ImageObject",
+  url: absoluteUrl("/favicons/android-chrome-512x512.png"),
+  width: 512,
+  height: 512,
+};
+
 /** Builds canonical + hreflang. Only languages present in `alternates` are listed. */
 export function buildAlternates(canonical: string, alternates: AltMap) {
   const languages: Record<string, string> = {};
@@ -42,16 +57,15 @@ export function pageMetadata(args: {
 }): Metadata {
   const { lang, title, description, path, image } = args;
   const url = absoluteUrl(path);
-  const images = image
-    ? [
-        {
-          url: absoluteUrl(image.url),
-          alt: image.alt,
-          width: image.width,
-          height: image.height,
-        },
-      ]
-    : undefined;
+  const og = image ?? DEFAULT_OG_IMAGE;
+  const images = [
+    {
+      url: absoluteUrl(og.url),
+      alt: og.alt,
+      width: og.width,
+      height: og.height,
+    },
+  ];
   return {
     metadataBase: new URL(SITE_URL),
     title,
@@ -75,10 +89,10 @@ export function pageMetadata(args: {
         : {}),
     },
     twitter: {
-      card: images ? "summary_large_image" : "summary",
+      card: "summary_large_image",
       title,
       description,
-      images: images?.map((i) => i.url),
+      images: images.map((i) => i.url),
     },
   };
 }
@@ -110,7 +124,12 @@ export function articleJsonLd(post: Post) {
     datePublished: post.publishedAt,
     ...(post.updatedAt ? { dateModified: post.updatedAt } : {}),
     author: personJsonLd(),
-    publisher: { "@type": "Organization", name: "Waraq", url: SITE_URL },
+    publisher: {
+      "@type": "Organization",
+      name: "Waraq",
+      url: SITE_URL,
+      logo: PUBLISHER_LOGO,
+    },
     keywords: post.tags.join(", ") || undefined,
     ...(post.coverImage ? { image: absoluteUrl(post.coverImage) } : {}),
   };
@@ -136,7 +155,12 @@ export const websiteJsonLd = (lang: Lang) => ({
   description: t(lang).tagline,
   url: absoluteUrl(blogPath(lang)),
   inLanguage: lang,
-  publisher: { "@type": "Organization", name: "Waraq", url: SITE_URL },
+  publisher: {
+    "@type": "Organization",
+    name: "Waraq",
+    url: SITE_URL,
+    logo: PUBLISHER_LOGO,
+  },
 });
 
 export const profileJsonLd = () => ({

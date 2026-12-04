@@ -13,6 +13,9 @@ describe("proxy matcher", () => {
     "/blog/en/feed.xml",
     "/sitemap.xml",
     "/robots.txt",
+    "/favicons/site.webmanifest",
+    "/favicons/favicon.svg",
+    "/og/waraq-og.png",
   ])("does not auth-gate public SEO path %s", (p) => {
     expect(runsProxy(p)).toBe(false);
   });

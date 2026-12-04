@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/sidebar";
 import Link from "next/link";
 import ProfileTrigger from "@/src/features/profile/components/profileTrigger";
-import Image from "next/image";
+import { WaraqLogo } from "@/components/brand/logo";
 import {
   ChevronDown
 } from "lucide-react";
@@ -42,17 +42,9 @@ const AppSidebar = () => {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg">
-              <Image
-                src="/favicons/favicon-32x32.png"
-                width={32}
-                height={32}
-                alt="logo"
-                className="rounded-full shadow-shadow"
-              />
-
               <h1>
-                <Link href="/dashboard" className="text-lg">
-                  Waraq
+                <Link href="/dashboard" aria-label="Waraq dashboard">
+                  <WaraqLogo decorative className="h-6 w-auto" />
                 </Link>
               </h1>
             </SidebarMenuButton>
