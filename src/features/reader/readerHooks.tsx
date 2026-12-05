@@ -1,7 +1,6 @@
 "use client";
 
 import { useDocumentManagerCapability } from "@embedpdf/plugin-document-manager/react";
-
 import { useEffect, useRef, useState } from "react";
 import { useCapability } from "@embedpdf/core/react";
 import type { ScrollPlugin } from "@embedpdf/plugin-scroll";
@@ -10,10 +9,9 @@ import { fetchFile } from "./readerApi";
 
 export const useFetchFile = (id: string) => {
   return useQuery({
-    queryKey: ["documents", id],
-    queryFn: async () => {
-      return fetchFile(id);
-    },
+    queryKey: ["reader", "documents", id],
+    queryFn: async () => fetchFile(id),
+    enabled: Boolean(id),
   });
 };
 
@@ -21,7 +19,7 @@ export const DocumentRunTime = ({ url }: { url: string }) => {
   const { provides: docManager } = useDocumentManagerCapability();
 
   useEffect(() => {
-    if (docManager) {
+    if (docManager && url) {
       docManager.openDocumentUrl({ url });
     }
   }, [docManager, url]);
@@ -33,7 +31,7 @@ const debounce = <Args extends unknown[]>(
   fn: (...args: Args) => void,
   delay: number,
 ) => {
-  let timer: NodeJS.Timeout;
+  let timer: ReturnType<typeof setTimeout>;
   return (...args: Args) => {
     clearTimeout(timer);
     timer = setTimeout(() => fn(...args), delay);
@@ -86,7 +84,7 @@ export const useScrollToPageOnLoad = (
     const unsubscribe = scrollCapability.onLayoutReady((event) => {
       if (event.documentId === documentId && event.isInitial) {
         scrollCapability.forDocument(documentId).scrollToPage({
-          pageNumber: initialPage,
+          pageNumber: Math.max(1, initialPage || 1),
           behavior: "instant",
         });
       }

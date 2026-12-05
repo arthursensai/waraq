@@ -2,17 +2,33 @@
 
 import { Suspense } from "react";
 import dynamic from "next/dynamic";
+import { Loader } from "@/components/ui/loader";
 
 const DocumentReader = dynamic(
   () => import("@/src/features/reader/components/documentReader"),
-  { ssr: false, loading: () => <span>Loading reader…</span> },
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-full items-center justify-center">
+        <Loader text="Preparing PDF reader…" size="lg" />
+      </div>
+    ),
+  },
 );
 
 const Page = ({ params }: { params: Promise<{ id: string }> }) => {
   return (
-    <Suspense fallback={<span>Loading...</span>}>
-      <DocumentReader params={params} />
-    </Suspense>
+    <div className="h-full min-h-0 w-full overflow-hidden">
+      <Suspense
+        fallback={
+          <div className="flex h-full items-center justify-center">
+            <Loader text="Loading reader…" size="lg" />
+          </div>
+        }
+      >
+        <DocumentReader params={params} />
+      </Suspense>
+    </div>
   );
 };
 
