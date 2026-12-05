@@ -12,6 +12,11 @@ export const useFetchFile = (id: string) => {
     queryKey: ["reader", "documents", id],
     queryFn: async () => fetchFile(id),
     enabled: Boolean(id),
+    // read_page is written straight to Supabase while reading, never through
+    // this cache. Keeping the entry after the reader unmounts means coming back
+    // (e.g. from "Ask AI") would reopen at the page cached on first load.
+    // Dropping it on unmount makes every visit read the saved page fresh.
+    gcTime: 0,
   });
 };
 

@@ -11,7 +11,6 @@ import {
 } from "@embedpdf/plugin-scroll/react";
 import { RenderPluginPackage } from "@embedpdf/plugin-render/react";
 import { ZoomPluginPackage, ZoomMode, useZoom } from "@embedpdf/plugin-zoom/react";
-import { FullscreenPluginPackage } from "@embedpdf/plugin-fullscreen/react";
 import DocumentViewer from "./documentViewer";
 import { DocumentRunTime, useFetchFile } from "../readerHooks";
 import { usePdfEngine } from "../pdfEngineProvider";
@@ -40,7 +39,6 @@ const plugins = [
   createPluginRegistration(ZoomPluginPackage, {
     defaultZoomLevel: ZoomMode.FitWidth,
   }),
-  createPluginRegistration(FullscreenPluginPackage),
 ];
 
 function ReaderToolbar({
@@ -249,7 +247,7 @@ const DocumentReader = ({ params }: { params: Promise<{ id: string }> }) => {
             isFullscreen={isFullscreen}
           />
 
-          <div className="min-h-0 flex-1 overflow-hidden">
+          <div className="relative min-h-0 flex-1 overflow-hidden">
             <DocumentViewer
               activeDocumentId={activeDocumentId}
               initialPage={readerDocument.read_page || 1}

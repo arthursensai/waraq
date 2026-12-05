@@ -1,12 +1,17 @@
 "use client";
 
-import { useZoom } from "@embedpdf/plugin-zoom/react";
 import { useSaveCurrentPage, useScrollToPageOnLoad } from "../readerHooks";
 import { DocumentContent } from "@embedpdf/plugin-document-manager/react";
-import { FullscreenProvider } from "@embedpdf/plugin-fullscreen/react";
 import { Viewport } from "@embedpdf/plugin-viewport/react";
 import { Scroller } from "@embedpdf/plugin-scroll/react";
 import { RenderLayer } from "@embedpdf/plugin-render/react";
+
+// <RenderLayer> already renders at (document zoom × dpr), where dpr defaults to
+// window.devicePixelRatio. Passing our own `scale` that also included the DPR
+// applied it twice (up to 6× on a 3× phone). We only cap the DPR at 2 so page
+// bitmaps stay small on high-density phones.
+const getRenderDpr = () =>
+  typeof window === "undefined" ? 1 : Math.min(window.devicePixelRatio || 1, 2);
 
 const DocumentViewer = ({
   activeDocumentId,
@@ -17,15 +22,10 @@ const DocumentViewer = ({
   initialPage?: number;
   onSavePage: (page: number) => void;
 }) => {
-  const { state: zoomState } = useZoom(activeDocumentId);
-
   useScrollToPageOnLoad(activeDocumentId, initialPage);
   useSaveCurrentPage({ documentId: activeDocumentId, onSavePage });
 
-  const currentScale = zoomState?.currentZoomLevel ?? 1;
-  const renderScale =
-    currentScale *
-    (typeof window !== "undefined" ? Math.min(window.devicePixelRatio, 2) : 1);
+  const renderDpr = getRenderDpr();
 
   return (
     <DocumentContent documentId={activeDocumentId}>
@@ -59,39 +59,41 @@ const DocumentViewer = ({
 
         if (!isLoaded) return null;
 
+        // The Viewport is the scroll container, so it needs a bounded height.
+        // `absolute inset-0` pins it to the reader's `relative` slot instead of
+        // relying on a chain of percentage heights.
         return (
-          <div className="relative h-full min-h-0 w-full">
-            <FullscreenProvider>
-              <Viewport
+          <div className="absolute inset-0">
+            <Viewport
+              documentId={activeDocumentId}
+              style={{
+                height: "100%",
+                width: "100%",
+                backgroundColor: "var(--muted)",
+                overflow: "auto",
+              }}
+            >
+              <Scroller
                 documentId={activeDocumentId}
-                style={{
-                  height: "100%",
-                  width: "100%",
-                  backgroundColor: "var(--muted)",
-                  overflow: "auto",
-                }}
-              >
-                <Scroller
-                  documentId={activeDocumentId}
-                  renderPage={({ width, height, pageIndex }) => (
-                    <div
-                      style={{
-                        width,
-                        height,
-                        margin: "0 auto",
-                        backgroundColor: "white",
-                      }}
-                    >
-                      <RenderLayer
-                        documentId={activeDocumentId}
-                        pageIndex={pageIndex}
-                        scale={renderScale}
-                      />
-                    </div>
-                  )}
-                />
-              </Viewport>
-            </FullscreenProvider>
+                renderPage={({ width, height, pageIndex }) => (
+                  <div
+                    style={{
+                      width,
+                      height,
+                      margin: "0 auto",
+                      position: "relative",
+                      backgroundColor: "white",
+                    }}
+                  >
+                    <RenderLayer
+                      documentId={activeDocumentId}
+                      pageIndex={pageIndex}
+                      dpr={renderDpr}
+                    />
+                  </div>
+                )}
+              />
+            </Viewport>
           </div>
         );
       }}
