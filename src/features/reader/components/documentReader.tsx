@@ -235,34 +235,38 @@ const DocumentReader = ({ params }: { params: Promise<{ id: string }> }) => {
 
   return (
     <div ref={readerRef} className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-background">
-      <EmbedPDF engine={engine} plugins={plugins}>
-        {({ activeDocumentId }) =>
-          activeDocumentId ? (
-            <>
-              <DocumentRunTime url={readerDocument.file_url} />
-              <ReaderToolbar
-                documentId={activeDocumentId}
-                title={readerDocument.title || "Untitled document"}
-                onToggleFullscreen={toggleFullscreen}
-                isFullscreen={isFullscreen}
-              />
-              <div className="min-h-0 flex-1 overflow-hidden">
-                <DocumentViewer
-                  activeDocumentId={activeDocumentId}
-                  initialPage={readerDocument.read_page || 1}
-                  onSavePage={async (page) => {
-                    await updateCurrentPage({ id, newPage: page });
-                  }}
-                />
-              </div>
-            </>
-          ) : (
-            <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-              Preparing your document…
-            </div>
-          )
-        }
-      </EmbedPDF>
+	<EmbedPDF engine={engine} plugins={plugins}>
+  {({ activeDocumentId }) => (
+    <>
+      <DocumentRunTime url={readerDocument.file_url} />
+
+      {activeDocumentId ? (
+        <>
+          <ReaderToolbar
+            documentId={activeDocumentId}
+            title={readerDocument.title || "Untitled document"}
+            onToggleFullscreen={toggleFullscreen}
+            isFullscreen={isFullscreen}
+          />
+
+          <div className="min-h-0 flex-1 overflow-hidden">
+            <DocumentViewer
+              activeDocumentId={activeDocumentId}
+              initialPage={readerDocument.read_page || 1}
+              onSavePage={async (page) => {
+                await updateCurrentPage({ id, newPage: page });
+              }}
+            />
+          </div>
+        </>
+      ) : (
+        <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+          Preparing your document…
+        </div>
+      )}
+    </>
+  )}
+</EmbedPDF>
     </div>
   );
 };
