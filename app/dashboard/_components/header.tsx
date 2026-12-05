@@ -2,45 +2,22 @@
 
 import { Suspense } from "react";
 import { usePathname } from "next/navigation";
-import { staticTitles } from "@/lib/constants/titles";
+import { resolvePageTitle } from "@/lib/constants/titles";
 import { SidebarTrigger, useSidebar } from "../../../components/ui/sidebar";
 
 const SafeSidebarTrigger = () => {
   try {
     useSidebar();
     return <SidebarTrigger />;
-  } catch (e) {
-	  console.error(e);
+  } catch (error) {
+    console.error(error);
     return null;
   }
 };
 
 export function usePageTitle() {
   const pathname = usePathname();
-
-  const getTitle = (path: string) => {
-    if (staticTitles[path]) return staticTitles[path];
-
-    const segments = path.split("/").filter(Boolean);
-
-    if (segments.length === 3) {
-      const dynamicPath = `/${segments[0]}/${segments[1]}/:id`;
-      if (staticTitles[dynamicPath]) return staticTitles[dynamicPath];
-    }
-
-    if (segments.length === 4) {
-      const dynamicPath = `/${segments[0]}/${segments[1]}/:type/:id`;
-      if (staticTitles[dynamicPath]) return staticTitles[dynamicPath];
-    }
-
-    if (segments.length > 0) {
-      return segments[segments.length - 1].replace(/-/g, " ");
-    }
-
-    return "Page";
-  };
-
-  return getTitle(pathname);
+  return resolvePageTitle(pathname);
 }
 
 const HeaderContent = () => {
@@ -51,7 +28,13 @@ const HeaderContent = () => {
       <div className="p-2">
         <SafeSidebarTrigger />
       </div>
-      <h1 className={`font-bold text-lg ${title == "Waraq" ? "text-2xl text-primary" : ""}`}>{title}</h1>
+      <h1
+        className={`font-bold text-lg ${
+          title === "Waraq" ? "text-2xl text-primary" : ""
+        }`}
+      >
+        {title}
+      </h1>
     </header>
   );
 };
