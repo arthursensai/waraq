@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { NextRequest } from 'next/server'
 import { ME, emptyDb, img, makeStore } from '@/lib/account/__fixtures__/fakes'
 
 const h = vi.hoisted(() => ({
@@ -32,6 +33,9 @@ vi.mock('@/lib/account/supabase-store', () => ({
 
 import { DELETE } from './route'
 
+const makeRequest = () =>
+  new NextRequest('http://localhost/api/account', { method: 'DELETE' })
+
 beforeEach(() => {
   h.user = { id: ME }
   h.deletedUsers = []
@@ -45,7 +49,7 @@ beforeEach(() => {
 
 describe('DELETE /api/account integration', () => {
   it('uses the verified user id and deletes image + document file keys after Auth deletion', async () => {
-    const response = await DELETE()
+    const response = await DELETE(makeRequest(), {})
     expect(response.status).toBe(200)
     expect(h.deletedUsers).toEqual([ME])
     expect(h.deletedKeys).toEqual([['image-key', 'pdf-key']])
@@ -56,7 +60,7 @@ describe('DELETE /api/account integration', () => {
     db.files.push({ id: 'file', key: 'pdf-key', user_id: ME })
     db.documents.push({ id: 'foreign-doc', user_id: 'someone-else', file_id: 'file' })
     h.store = makeStore(db)
-    const response = await DELETE()
+    const response = await DELETE(makeRequest(), {})
     expect(response.status).toBe(500)
     expect(h.deletedUsers).toEqual([])
     expect(h.deletedKeys).toEqual([])
@@ -64,7 +68,7 @@ describe('DELETE /api/account integration', () => {
 
   it('reports UploadThing failure without pretending the files were deleted', async () => {
     h.uploadThingSuccess = false
-    const response = await DELETE()
+    const response = await DELETE(makeRequest(), {})
     expect(response.status).toBe(200)
     const body = await response.json()
     expect(body.storage.failed).toBe(2)
