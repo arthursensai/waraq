@@ -104,8 +104,11 @@ return (
 <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
 <div className="flex items-center gap-3">
 <Button variant="ghost" size="icon-sm" asChild>
-<Link href={"/dashboard/documents/${documentId}/read"}>
-<ArrowLeft size={16} />
+<Link
+  href={`/dashboard/documents/${documentId}/read`}
+  aria-label="Back to document"
+>
+  <ArrowLeft size={16} />
 </Link>
 </Button>
 
@@ -125,6 +128,7 @@ return (
             size="icon-sm"
             disabled={isClearing}
             title="Clear chat history"
+	    aria-label="Clear chat history"
           >
             <Trash2 size={16} />
           </Button>
@@ -237,6 +241,7 @@ return (
     <Button
       type="submit"
       size="icon"
+      aria-label="Send message"
       disabled={isPending || !input.trim()}
     >
       <Send size={16} />

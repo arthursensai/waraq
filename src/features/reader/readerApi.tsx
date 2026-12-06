@@ -4,11 +4,11 @@ export const fetchFile = async (id: string) => {
   const supabase = createClient();
   const { data, error } = await supabase
     .from("documents_view")
-    .select("file_url, read_page")
+    .select("title, file_url, read_page")
     .eq("id", id)
     .single();
 
-  if (error) throw new Error("Error fetching documents");
+  if (error) throw new Error("Unable to load this document");
 
   return data;
 };

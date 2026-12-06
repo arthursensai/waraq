@@ -1,4 +1,15 @@
+import type { Metadata } from "next";
 import AiChat from "@/src/features/ai/components/aiChat";
+import { getDocumentMetadata } from "@/lib/metadata/dashboard";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  return getDocumentMetadata(id, "Ask AI");
+}
 
 const Page = async ({ params }: { params: Promise<{ id: string }> }) => {
   const { id } = await params;

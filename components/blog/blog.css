@@ -1,0 +1,227 @@
+/* Blog-only styles. Everything is scoped under .blog-root so nothing leaks into
+   the application. Logical properties are used throughout so LTR and RTL share
+   one stylesheet. */
+
+.blog-root {
+  --blog-measure: 68ch;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--background);
+  color: var(--foreground);
+}
+.blog-root[lang="en"] {
+  --blog-body: var(--font-blog-serif), Georgia, "Times New Roman", serif;
+  --blog-heading: var(--font-blog-serif), Georgia, "Times New Roman", serif;
+  --blog-ui: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --blog-leading: 1.75;
+}
+.blog-root[lang="ar"] {
+  --blog-body: var(--font-blog-arabic), "Noto Naskh Arabic", "Amiri", serif;
+  --blog-heading: var(--font-sans), "Cairo", ui-sans-serif, system-ui, sans-serif;
+  --blog-ui: var(--font-sans), "Cairo", ui-sans-serif, system-ui, sans-serif;
+  --blog-leading: 2.05;
+}
+.blog-root :where(h1, h2, h3, h4) {
+  font-family: var(--blog-heading);
+  letter-spacing: 0;
+}
+.blog-ui {
+  font-family: var(--blog-ui);
+}
+
+.blog-root a:focus-visible,
+.blog-root button:focus-visible,
+.blog-root summary:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.blog-skip {
+  position: absolute;
+  inset-inline-start: 1rem;
+  top: -4rem;
+  z-index: 100;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius);
+}
+.blog-skip:focus {
+  top: 1rem;
+}
+
+/* ---- Article prose ---- */
+.blog-prose {
+  font-family: var(--blog-body);
+  font-size: 1.125rem;
+  line-height: var(--blog-leading);
+  max-inline-size: var(--blog-measure);
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+@media (min-width: 1280px) {
+  .blog-prose {
+    font-size: 1.1875rem;
+  }
+}
+.blog-prose > * + * {
+  margin-block-start: 1.25em;
+}
+.blog-prose :where(h2) {
+  font-size: 1.65rem;
+  line-height: 1.3;
+  font-weight: 700;
+  margin-block: 2.2em 0.6em;
+  scroll-margin-block-start: 5rem;
+}
+.blog-prose :where(h3) {
+  font-size: 1.3rem;
+  line-height: 1.35;
+  font-weight: 700;
+  margin-block: 1.8em 0.5em;
+  scroll-margin-block-start: 5rem;
+}
+.blog-prose :where(a) {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+.blog-prose :where(a:hover) {
+  text-decoration-thickness: 2px;
+}
+.blog-prose :where(ul, ol) {
+  padding-inline-start: 1.5em;
+}
+.blog-prose :where(ul) {
+  list-style: disc;
+}
+.blog-prose :where(ol) {
+  list-style: decimal;
+}
+.blog-prose :where(li + li) {
+  margin-block-start: 0.4em;
+}
+.blog-prose :where(blockquote) {
+  border-inline-start: 3px solid var(--primary);
+  padding-inline-start: 1.1em;
+  color: var(--muted-foreground);
+  font-style: italic;
+}
+.blog-root[lang="ar"] .blog-prose :where(blockquote) {
+  font-style: normal;
+}
+.blog-prose :where(hr) {
+  border: 0;
+  border-block-start: 1px solid var(--border);
+  margin-block: 2.5em;
+}
+.blog-prose :where(img) {
+  max-inline-size: 100%;
+  block-size: auto;
+  border-radius: var(--radius);
+}
+.blog-prose :where(figure) {
+  margin-block: 2em;
+}
+.blog-prose :where(figcaption) {
+  font-family: var(--blog-ui);
+  font-size: 0.85rem;
+  color: var(--muted-foreground);
+  margin-block-start: 0.6em;
+}
+.blog-prose :where(:not(pre) > code) {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  background: var(--muted);
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+.blog-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.blog-prose table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-family: var(--blog-ui);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+.blog-prose :where(th, td) {
+  padding: 0.6em 0.9em;
+  text-align: start;
+  border-block-end: 1px solid var(--border);
+}
+.blog-prose :where(th) {
+  background: var(--muted);
+  font-weight: 600;
+}
+
+/* Code blocks (rehype-pretty-code, dual theme via CSS variables) */
+.blog-prose pre {
+  direction: ltr;
+  text-align: left;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.65;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--muted);
+  tab-size: 2;
+}
+.blog-prose pre code {
+  display: grid;
+  background: none;
+  padding: 0;
+  font-size: inherit;
+}
+.blog-prose [data-rehype-pretty-code-figure] {
+  margin-block: 1.6em;
+}
+.blog-prose [data-rehype-pretty-code-title] {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+  direction: ltr;
+  text-align: left;
+  margin-block-end: 0.4em;
+}
+.blog-prose code span[style*="--shiki-light"] {
+  color: var(--shiki-light);
+}
+.dark .blog-prose code span[style*="--shiki-dark"] {
+  color: var(--shiki-dark);
+}
+
+/* Table of contents */
+.blog-toc a {
+  display: block;
+  padding-block: 0.3rem;
+  color: var(--muted-foreground);
+  text-decoration: none;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+.blog-toc a:hover {
+  color: var(--foreground);
+}
+.blog-toc li[data-depth="3"] a {
+  padding-inline-start: 1rem;
+}
+
+.blog-link {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+.blog-link:hover {
+  color: var(--primary);
+}

@@ -1,4 +1,9 @@
+import type { Metadata } from "next";
 import ProfileForm from "@/src/features/profile/components/profileForm";
+
+export const metadata: Metadata = {
+  title: "Your Profile | Waraq",
+};
 
 const Page = () => {
   return (
