@@ -17,6 +17,10 @@ test("a logged-in user can update their username from the profile page", async (
   await usernameInput.fill(newUsername);
   await page.getByRole("button", { name: /update profile/i }).click();
 
+  await expect(
+    page.getByText("Your profile was successfully updated"),
+  ).toBeVisible();
+
   // Re-visiting confirms the change was actually persisted, not just
   // reflected optimistically in local component state.
   await page.reload();

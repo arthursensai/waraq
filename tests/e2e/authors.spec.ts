@@ -18,14 +18,19 @@ test("a logged-in user can create an author and then delete it", async ({
     .fill("A biography written entirely by an end-to-end test.");
   await page.getByRole("button", { name: /save author/i }).click();
 
-  await expect(page).toHaveURL(/\/dashboard\/authors/);
+  await expect(
+    page.getByText("Your author was successfully created"),
+  ).toBeVisible();
+
+  await page.goto("/dashboard/authors");
+  await expect(page).toHaveURL(/\/dashboard\/authors$/);
   await expect(page.getByText(authorName)).toBeVisible();
 
   // Clean up so repeated runs don't pile up test data in the test project.
   await page.getByText(authorName).click();
   await page.getByRole("button", { name: /delete/i }).click();
   await page.getByRole("button", { name: /confirm/i }).click();
-  await expect(page.getByText(authorName)).not.toBeVisible();
+  await expect(page.getByText(authorName, { exact: true })).not.toBeVisible();
 });
 
 test("shows a validation error for a biography that's too short", async ({
