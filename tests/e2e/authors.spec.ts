@@ -30,7 +30,7 @@ test("a logged-in user can create an author and then delete it", async ({
   await page.getByText(authorName).click();
   await page.getByRole("button", { name: /delete/i }).click();
   await page.getByRole("button", { name: /confirm/i }).click();
-  await expect(page.getByText(authorName)).not.toBeVisible();
+  await expect(page.getByText(authorName, { exact: true })).not.toBeVisible();
 });
 
 test("shows a validation error for a biography that's too short", async ({
