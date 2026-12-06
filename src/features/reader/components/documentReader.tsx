@@ -78,7 +78,7 @@ function ReaderToolbar({
     <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b bg-background px-3 py-2">
       <div className="flex min-w-0 items-center gap-2">
         <Button asChild size="icon" variant="ghost" aria-label="Back to document details">
-          <Link href={`/dashboard/documents/${documentId}`}>
+          <Link href={`/dashboard/documents/${documentRecordId}`}>
             <ArrowLeft className="size-4" />
           </Link>
         </Button>
@@ -143,7 +143,7 @@ function ReaderToolbar({
           {isFullscreen ? <Minimize className="size-4" /> : <Maximize className="size-4" />}
         </Button>
         <Button asChild size="sm" variant="outline">
-          <Link href={`/dashboard/documents/${documentId}/read/askAi`}>
+          <Link href={`/dashboard/documents/${documentRecordId}/read/askAi`}>
             <Bot className="mr-1 size-4" />
             Ask AI
           </Link>
