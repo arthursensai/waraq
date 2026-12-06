@@ -43,11 +43,13 @@ const plugins = [
 
 function ReaderToolbar({
   documentId,
+  documentRecordId,
   title,
   onToggleFullscreen,
   isFullscreen,
 }: {
   documentId: string;
+  documentRecordId: string;
   title: string;
   onToggleFullscreen: () => void;
   isFullscreen: boolean;
@@ -242,6 +244,7 @@ const DocumentReader = ({ params }: { params: Promise<{ id: string }> }) => {
         <>
           <ReaderToolbar
             documentId={activeDocumentId}
+            documentRecordId={id}
             title={readerDocument.title || "Untitled document"}
             onToggleFullscreen={toggleFullscreen}
             isFullscreen={isFullscreen}
