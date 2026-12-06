@@ -1,6 +1,5 @@
 import type {
   CleanupStore,
-  DocumentFileReference,
   FileRow,
   ImageRow,
   OwnerObject,
