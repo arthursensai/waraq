@@ -41,7 +41,15 @@ export const fetchAuthor = async ({
 
   if (error) throw new Error("Error fetching author");
 
-  return data;
+  const { data: authorMeta, error: authorMetaError } = await supabase
+    .from("authors")
+    .select("type")
+    .eq("id", id)
+    .single();
+
+  if (authorMetaError) throw new Error("Error fetching author type");
+
+  return { ...data, type: authorMeta.type };
 };
 
 export const createAuthor = async ({
