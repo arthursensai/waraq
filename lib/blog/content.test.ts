@@ -160,11 +160,20 @@ describe("seo helpers", () => {
 });
 
 describe("repository content", () => {
-  it("every real article validates and all shipped samples are drafts", () => {
+  it("every real article validates and published samples are visible", () => {
     const all = loadAllPosts({ includeDrafts: true });
     expect(all.length).toBeGreaterThan(0);
-    expect(all.every((p) => p.draft)).toBe(true);
-    expect(loadAllPosts({ includeDrafts: false })).toEqual([]);
+    const published = all.filter((p) => !p.draft);
+    expect(new Set(published.map((p) => `${p.language}/${p.slug}`))).toEqual(
+      new Set([
+        "ar/how-to-build-your-own-digital-library",
+        "en/how-to-build-your-own-digital-library",
+      ]),
+    );
+
+    const visible = loadAllPosts({ includeDrafts: false });
+    expect(visible).toHaveLength(2);
+    expect(visible.every((p) => !p.draft)).toBe(true);
   });
 });
 

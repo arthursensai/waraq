@@ -17,7 +17,10 @@ describe('planAccountStorageDeletion', () => {
     )
     db.documents.push({ id: 'doc-me', user_id: ME, file_id: 'file-me' })
 
-    const plan = await planAccountStorageDeletion(ME, makeStore(db))
+    const plan = await planAccountStorageDeletion(
+      ME,
+      makeStore(db, { ignoreCreatorFilter: true }),
+    )
     expect(plan.deletableKeys).toEqual(['image-mine', 'pdf-me'])
     expect(plan.skipped.map((row) => row.reason)).toContain('not_created_by_user')
     expect(plan.skipped.map((row) => row.reason)).toContain('not_private')
@@ -56,7 +59,11 @@ describe('planAccountStorageDeletion', () => {
       img({ id: 'seed', key: 'seed-key', type: 'public', user_id: null, owner_type: 'author', owner_id: 'public-author' }),
       img({ id: 'default', key: 'default-key' }),
     )
-    const plan = await planAccountStorageDeletion(ME, makeStore(db), { defaultAssetKeys: new Set(['default-key']) })
+    const plan = await planAccountStorageDeletion(
+      ME,
+      makeStore(db, { ignoreCreatorFilter: true }),
+      { defaultAssetKeys: new Set(['default-key']) },
+    )
     expect(plan.deletableKeys).toEqual([])
     expect(plan.skipped.map((row) => row.reason)).toContain('not_private')
     expect(plan.skipped.map((row) => row.reason)).toContain('default_asset')

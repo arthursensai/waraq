@@ -125,8 +125,8 @@ export async function planAccountStorageDeletion(
   const fetchedImages = await store.imagesCreatedBy(userId)
   const imageCandidates: ImageRow[] = []
   for (const row of fetchedImages) {
-    if (row.user_id !== userId) skip('image', row.id, row.key, 'not_created_by_user')
-    else if (row.type !== 'private') skip('image', row.id, row.key, 'not_private')
+    if (row.type !== 'private') skip('image', row.id, row.key, 'not_private')
+    else if (row.user_id !== userId) skip('image', row.id, row.key, 'not_created_by_user')
     else if (!row.key) skip('image', row.id, row.key, 'no_key')
     else if (!wellFormedKey(row.key)) skip('image', row.id, row.key, 'malformed_key')
     else if (isDefault(row.key, row.url)) skip('image', row.id, row.key, 'default_asset')
