@@ -1,47 +1,56 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { DocumentSchemaType } from "../documentSchema";
+import DocumentCover from "./documentCover";
 
 interface Document extends DocumentSchemaType {
   author_name: string;
+  cover_url?: string | null;
 }
 
-interface AuthorPreviewProps {
+interface DocumentCardProps {
   document: Document;
 }
 
-const DocumentCard = ({ document }: AuthorPreviewProps) => {
-  const { id, title, description } = document;
+const DocumentCard = ({ document }: DocumentCardProps) => {
+  const { id, title, description, author_name, cover_url } = document;
 
   return (
     <Link
       href={`/dashboard/documents/${id}`}
-      className="group aspect-3/4 w-full flex flex-col border border-border hover:border-border/80 transition-all duration-300 rounded-xl overflow-hidden cursor-pointer bg-card"
+      className="group flex h-full w-full flex-col overflow-hidden rounded-xl border border-border bg-card transition-all duration-300 hover:border-border/80"
     >
-      {/* Image area */}
-      <div className="flex-1 relative bg-muted/20 overflow-hidden">
-        <div className="w-full h-full flex flex-col items-center justify-center gap-3 p-6">
-          <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center text-2xl font-bold text-muted-foreground">
-            {title.charAt(0).toUpperCase()}
-          </div>
-          <h3 className="text-center text-sm font-semibold line-clamp-3 text-foreground">
-            {title}
-          </h3>
-        </div>
+      {/* Cover: fixed 3:4 box, the page inside keeps its own aspect ratio. */}
+      <div className="relative aspect-3/4 w-full shrink-0 border-b border-border">
+        <DocumentCover
+          src={cover_url}
+          title={title}
+          sizes="(min-width: 1280px) 16vw, (min-width: 1024px) 20vw, (min-width: 768px) 25vw, (min-width: 640px) 33vw, 50vw"
+        />
       </div>
 
       {/* Footer */}
-      <div className="p-4 border-t border-border flex items-center justify-between gap-3 bg-card">
-        {description ? (
-          <p className="text-xs text-muted-foreground line-clamp-2 flex-1">
-            {description}
-          </p>
-        ) : (
-          <p className="text-xs text-muted-foreground/50 italic flex-1">
-            No biography yet
-          </p>
-        )}
-        <ArrowRight className="w-4 h-4 text-muted-foreground shrink-0 transition-transform duration-200 group-hover:translate-x-1" />
+      <div className="flex flex-1 items-start justify-between gap-2 bg-card p-3 sm:p-4">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-foreground">
+            {title}
+          </h3>
+          {author_name ? (
+            <p className="truncate text-xs text-muted-foreground">
+              {author_name}
+            </p>
+          ) : null}
+          {description ? (
+            <p className="hidden line-clamp-2 text-xs text-muted-foreground sm:block">
+              {description}
+            </p>
+          ) : (
+            <p className="hidden text-xs italic text-muted-foreground/50 sm:block">
+              No description yet
+            </p>
+          )}
+        </div>
+        <ArrowRight className="mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-hover:translate-x-1" />
       </div>
     </Link>
   );

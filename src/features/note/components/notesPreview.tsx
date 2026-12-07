@@ -12,7 +12,7 @@ const NotesPreview = () => {
 
   if (isLoading) {
     return (
-      <div className="w-full h-full flex flex-col items-center justify-center gap-4">
+      <div className="w-full flex-1 flex flex-col items-center justify-center gap-4">
         <Loader text="Loading Notes" />
       </div>
     );
@@ -20,7 +20,7 @@ const NotesPreview = () => {
 
   if (isError) {
     return (
-      <div className="w-full h-full flex flex-col items-center justify-center gap-3">
+      <div className="w-full flex-1 flex flex-col items-center justify-center gap-3">
         <p className="text-destructive text-sm font-medium">
           Failed to load notes
         </p>
@@ -31,7 +31,7 @@ const NotesPreview = () => {
 
   if (!notes?.length) {
     return (
-      <div className="w-full h-full flex flex-col items-center justify-center gap-3 text-muted-foreground">
+      <div className="w-full flex-1 flex flex-col items-center justify-center gap-3 text-muted-foreground">
         <StickyNote className="size-10 opacity-40" />
         <p className="field-legend">No notes yet</p>
         <Button asChild variant="link">

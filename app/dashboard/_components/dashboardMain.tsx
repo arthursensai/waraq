@@ -34,7 +34,7 @@ export default function DashboardMain({
         className={
           isReaderRoute
             ? "min-h-0 flex-1 overflow-hidden"
-            : "flex-1 p-4"
+            : "flex min-w-0 flex-1 flex-col p-4"
         }
       >
         {children}

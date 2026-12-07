@@ -7,7 +7,7 @@ export const metadata: Metadata = {
 
 const Page = () => {
   return (
-    <section className="w-full h-full flex flex-col gap-6 py-6">
+    <section className="flex w-full flex-1 flex-col gap-6 py-6">
       <div className="w-full max-w-md mx-auto flex flex-col gap-1">
         <h1 className="text-lg font-semibold">Your Profile</h1>
         <p className="text-sm text-muted-foreground">

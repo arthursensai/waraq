@@ -12,7 +12,7 @@ const DocumentsPreview = () => {
 
   if (isLoading) {
     return (
-      <div className="w-full h-full flex flex-col items-center justify-center gap-4">
+      <div className="w-full flex-1 flex flex-col items-center justify-center gap-4">
         <Loader text="Loading Documents" />
       </div>
     );
@@ -20,7 +20,7 @@ const DocumentsPreview = () => {
 
   if (isError) {
     return (
-      <div className="w-full h-full flex flex-col items-center justify-center gap-3">
+      <div className="w-full flex-1 flex flex-col items-center justify-center gap-3">
         <p className="text-destructive text-sm font-medium">
           Failed to load documents
         </p>
@@ -31,7 +31,7 @@ const DocumentsPreview = () => {
 
   if (!documents?.length) {
     return (
-      <div className="w-full h-full flex flex-col items-center justify-center gap-3 text-muted-foreground">
+      <div className="w-full flex-1 flex flex-col items-center justify-center gap-3 text-muted-foreground">
         <Book className="size-10 opacity-40" />
         <p className="field-legend">No documents yet</p>
         <Button asChild variant="link">
@@ -42,7 +42,7 @@ const DocumentsPreview = () => {
   }
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 w-full h-full content-start">
+    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4 w-full content-start">
       {documents.map((document) => (
         <DocumentCard key={document.id} document={document} />
       ))}
