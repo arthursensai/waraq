@@ -1,5 +1,62 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
+import { uploadFiles } from "@/lib/uploadThing/image-router";
 import { DocumentSchemaType, DocumentUpdateSchemaType } from "./documentSchema";
+import { validatePdfFile, toUploadErrorMessage } from "./uploadErrors";
+
+type CoverRow = { owner_id: string; url: string };
+
+/**
+ * Covers live in `images` (owner_type = "document", owner_id = document id),
+ * written when a document is created. Looked up through the user's own
+ * client, so RLS still decides what is visible. A failure here must never
+ * break the library: documents simply fall back to the placeholder cover.
+ */
+const COVER_QUERY_CHUNK = 50;
+
+const fetchCoverRows = async (
+  supabase: SupabaseClient,
+  documentIds: string[],
+): Promise<CoverRow[]> => {
+  if (documentIds.length === 0) return [];
+
+  const rows: CoverRow[] = [];
+  // Only covers of documents the caller can already see (ids come from
+  // documents_view), in chunks to keep the request URL short.
+  for (let i = 0; i < documentIds.length; i += COVER_QUERY_CHUNK) {
+    const { data, error } = await supabase
+      .from("images")
+      .select("owner_id, url")
+      .eq("owner_type", "document")
+      .is("nulled_at", null)
+      .in("owner_id", documentIds.slice(i, i + COVER_QUERY_CHUNK));
+
+    if (error || !data) continue;
+    rows.push(...(data as CoverRow[]));
+  }
+  return rows;
+};
+
+export const attachCovers = <T extends { id: string }>(
+  documents: T[],
+  covers: CoverRow[],
+): (T & { cover_url: string | null })[] => {
+  const byDocument = new Map<string, string>();
+  for (const cover of covers) {
+    if (cover.owner_id && cover.url && !byDocument.has(cover.owner_id)) {
+      byDocument.set(cover.owner_id, cover.url);
+    }
+  }
+
+  return documents.map((document) => {
+    // Prefer a cover URL the view already exposes, if any.
+    const fromView = (document as { cover_url?: string | null }).cover_url;
+    return {
+      ...document,
+      cover_url: fromView || byDocument.get(document.id) || null,
+    };
+  });
+};
 
 export const fetchDocuments = async () => {
   const supabase = createClient();
@@ -7,7 +64,12 @@ export const fetchDocuments = async () => {
 
   if (error) throw new Error("Error fetching documents");
 
-  return data;
+  const covers = await fetchCoverRows(
+    supabase,
+    (data ?? []).map((d: { id: string }) => d.id),
+  );
+
+  return attachCovers(data ?? [], covers);
 };
 
 export const fetchDocument = async (id: string) => {
@@ -20,10 +82,26 @@ export const fetchDocument = async (id: string) => {
 
   if (error) throw new Error("Error fetching documents");
 
-  return data;
+  const covers = await fetchCoverRows(supabase, [id]);
+
+  return attachCovers([data], covers)[0];
 };
 
-export const uploadFile = async (documentFile: File) => {
+export type UploadStage = "uploading" | "processing";
+
+export const uploadFile = async (
+  documentFile: File,
+  {
+    onProgress,
+    onStage,
+  }: {
+    onProgress?: (percent: number) => void;
+    onStage?: (stage: UploadStage) => void;
+  } = {},
+) => {
+  const validationError = validatePdfFile(documentFile);
+  if (validationError) throw new Error(validationError);
+
   const supabase = createClient();
 
   try {
@@ -33,33 +111,51 @@ export const uploadFile = async (documentFile: File) => {
     } = await supabase.auth.getSession();
 
     if (sessionError || !session?.access_token) {
-      throw new Error("No user session found");
+      throw new Error("Your session expired. Please sign in again.");
     }
 
     const token = session.access_token;
 
-    const formData = new FormData();
-    formData.append("file", documentFile);
+    // 1) Browser -> UploadThing directly. The PDF never goes through a
+    //    Vercel Function body, so Vercel's ~4.5 MB limit does not apply.
+    onStage?.("uploading");
+    const uploaded = await uploadFiles("documentFileUploader", {
+      files: [documentFile],
+      headers: { Authorization: `Bearer ${token}` },
+      onUploadProgress: ({ progress }) => onProgress?.(Math.round(progress)),
+    });
 
-    const res = await fetch("/api/documents/upload", {
+    const result = uploaded[0];
+    if (!result?.customId) throw new Error("Upload failed");
+    onProgress?.(100);
+
+    // 2) Tiny JSON call: the server reads the stored file from UploadThing,
+    //    counts pages, renders the first-page cover and registers both.
+    onStage?.("processing");
+    const res = await fetch("/api/documents/process", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
       },
-      body: formData,
+      body: JSON.stringify({ customId: result.customId }),
     });
 
-    const data = await res.json();
+    const data = await res.json().catch(() => null);
 
     if (!res.ok) {
       throw new Error(data?.error || "Upload failed");
     }
 
-    return data;
+    return data as {
+      fileId: string;
+      totalPages: number;
+      coverId: string;
+      coverUrl: string;
+    };
   } catch (err: unknown) {
     console.error("Upload API error:", err);
-    const message = err instanceof Error ? err.message : undefined;
-    throw new Error(message || "API error");
+    throw new Error(toUploadErrorMessage(err));
   }
 };
 

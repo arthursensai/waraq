@@ -1,9 +1,11 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import {
   createDocument,
   fetchDocument,
   fetchDocuments,
   uploadFile,
+  type UploadStage,
 } from "./documentApi";
 import { toast } from "sonner";
 import { DocumentSchemaType } from "./documentSchema";
@@ -27,20 +29,34 @@ export const useFetchDocument = (id: string) => {
 
 export const useFileUpload = () => {
   const toastId = "document-file-upload";
-  return useMutation({
+  const [progress, setProgress] = useState(0);
+  const [stage, setStage] = useState<UploadStage | null>(null);
+
+  const mutation = useMutation({
     mutationFn: async (fileDocument: File) => {
-      return uploadFile(fileDocument);
+      return uploadFile(fileDocument, {
+        onProgress: setProgress,
+        onStage: setStage,
+      });
     },
     onMutate: () => {
+      setProgress(0);
+      setStage("uploading");
       toast.loading("Uploading your file...", { id: toastId });
     },
-    onError: () => {
-      toast.error("Error uploading your file", { id: toastId });
+    onError: (error) => {
+      setStage(null);
+      toast.error(error.message || "Error uploading your file", {
+        id: toastId,
+      });
     },
     onSuccess: () => {
+      setStage(null);
       toast.success("Your file was successfully uploaded!", { id: toastId });
     },
   });
+
+  return { ...mutation, progress, stage };
 };
 
 export const useCreateDocument = () => {

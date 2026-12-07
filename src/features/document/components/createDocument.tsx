@@ -11,7 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { RotateCcw, Upload } from "lucide-react";
+import { AlertCircle, CheckCircle2, RotateCcw, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useForm } from "@tanstack/react-form";
 import {
@@ -19,7 +19,7 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Spinner } from "@/components/ui/spinner";
 import {
   InputGroup,
@@ -36,10 +36,15 @@ import {
   contentTypesDict,
 } from "../constants";
 import { useStore } from "@tanstack/react-form";
-import Image from "next/image";
+import DocumentCover from "./documentCover";
+import { MAX_PDF_SIZE_MB } from "@/lib/constants/files";
 
 const CreateDocument = () => {
-  const [, setFile] = useState<File | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  // Guards against a second upload starting before React has re-rendered the
+  // disabled state (double tap on mobile), which would register the same PDF
+  // twice.
+  const uploadInFlight = useRef(false);
   const { data: authors } = useFetchAllAuthors();
 
   const [fileData, setFileData] = useState<{
@@ -51,9 +56,12 @@ const CreateDocument = () => {
 
   const {
     mutate: mutateFile,
+    reset: resetFileUpload,
     isPending: isFileUploading,
     isSuccess: isFileUploadSuccess,
-    isIdle,
+    error: fileUploadError,
+    progress: uploadProgress,
+    stage: uploadStage,
   } = useFileUpload();
 
   const { mutate } = useCreateDocument();
@@ -94,16 +102,33 @@ const CreateDocument = () => {
   });
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedFile = e.currentTarget?.files?.[0];
-    if (selectedFile instanceof File) {
-      mutateFile(selectedFile, {
-        onSuccess: (data) => {
-          setFileData(data);
-          form.setFieldValue("file_id", data.fileId);
-          form.setFieldValue("total_pages", data.totalPages);
-        },
-      });
-    }
+    const input = e.currentTarget;
+    const selectedFile = input.files?.[0];
+    // Clear the input so picking the same file again after an error fires
+    // onChange again.
+    input.value = "";
+
+    if (!(selectedFile instanceof File) || uploadInFlight.current) return;
+
+    uploadInFlight.current = true;
+    setFile(selectedFile);
+    mutateFile(selectedFile, {
+      onSuccess: (data) => {
+        setFileData(data);
+        form.setFieldValue("file_id", data.fileId);
+        form.setFieldValue("total_pages", data.totalPages);
+      },
+      onSettled: () => {
+        uploadInFlight.current = false;
+      },
+    });
+  };
+
+  const handleReset = () => {
+    form.reset();
+    setFile(null);
+    setFileData(null);
+    resetFileUpload();
   };
 
   const { file_id, author_id, title, description } = useStore(
@@ -112,43 +137,120 @@ const CreateDocument = () => {
   );
   const canSubmit = Boolean(file_id && author_id && title && description);
 
+  const isProcessing = isFileUploading && uploadStage === "processing";
+  const hasCover = isFileUploadSuccess && Boolean(fileData?.coverUrl);
+  const errorMessage = fileUploadError?.message;
+
   return (
     <form
-      className="w-full min-h-screen flex flex-col sm:flex-row flex-wrap gap-4"
+      className="mx-auto flex w-full max-w-5xl flex-col gap-4 md:flex-row md:items-start"
       onSubmit={(e) => {
         e.preventDefault();
         form.handleSubmit();
       }}
     >
-      <div className="flex flex-1 min-w-62.5 min-h-64 sm:min-h-0">
-        <div className="w-full h-full flex flex-col items-center justify-center">
-          {isFileUploadSuccess && fileData?.coverUrl ? (
-            <Image src={fileData?.coverUrl} alt="document cover" fill />
-          ) : (
-            <>
-              <Input
-                type="file"
-                accept="application/pdf"
-                onChange={handleFileChange}
-                className="peer hidden"
-                id="file-upload"
-                disabled={isFileUploadSuccess}
+      {/* Preview column: preview -> upload status. Stacks above the form on mobile. */}
+      <div className="flex w-full shrink-0 flex-col gap-3 md:sticky md:top-4 md:w-72 lg:w-80">
+        {/* The box has a fixed, viewport-aware height so it can never push the
+            form off-screen, and it is the same box for every state (empty,
+            uploading, done) so nothing jumps when the cover arrives. */}
+        <div className="flex justify-center">
+          <div className="relative aspect-3/4 h-[min(42svh,22rem)] shrink-0 overflow-hidden rounded-lg border-2 border-border bg-card md:h-[min(60svh,26rem)]">
+            <Input
+              type="file"
+              accept="application/pdf,.pdf"
+              onChange={handleFileChange}
+              className="hidden"
+              id="file-upload"
+              disabled={isFileUploading || isFileUploadSuccess}
+            />
+            {hasCover && fileData ? (
+              <DocumentCover
+                src={fileData.coverUrl}
+                title={form.getFieldValue("title") || file?.name || "Document"}
+                sizes="(min-width: 768px) 20rem, 60vw"
+                priority
               />
+            ) : (
               <Label
                 htmlFor="file-upload"
-                className="flex flex-col p-4 items-center justify-center gap-3 w-full h-full border-2 border-border rounded-lg cursor-pointer bg-card peer-focus:border-blue-500 hover:bg-accent transition"
+                aria-disabled={isFileUploading}
+                className={`absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 text-center transition ${
+                  isFileUploading
+                    ? "cursor-progress"
+                    : "cursor-pointer hover:bg-accent"
+                }`}
               >
-                {isIdle && <Upload size={72} className="text-primary" />}
-                {isFileUploading && <Spinner className="size-24" />}
-                Drop your File here
-                <p className="text-foreground/30 text-xs">PDF up to 50MB</p>
+                {isFileUploading ? (
+                  <>
+                    <Spinner className="size-12" />
+                    <span className="text-sm font-medium">
+                      {isProcessing
+                        ? "Preparing your cover…"
+                        : `Uploading… ${uploadProgress}%`}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <Upload className="size-14 text-primary" aria-hidden />
+                    <span className="text-sm font-medium">
+                      Tap to choose a PDF
+                    </span>
+                    <span className="text-xs text-foreground/40">
+                      PDF up to {MAX_PDF_SIZE_MB}MB
+                    </span>
+                  </>
+                )}
               </Label>
+            )}
+          </div>
+        </div>
+
+        {/* Upload status */}
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex min-h-10 flex-col items-center gap-2 text-center text-xs"
+        >
+          {isFileUploading ? (
+            <>
+              <div className="h-1.5 w-full max-w-60 overflow-hidden rounded-full bg-muted">
+                <div
+                  className={`h-full rounded-full bg-primary transition-all ${
+                    isProcessing ? "w-full animate-pulse" : ""
+                  }`}
+                  style={isProcessing ? undefined : { width: `${uploadProgress}%` }}
+                />
+              </div>
+              <p className="text-muted-foreground">
+                {isProcessing
+                  ? "Reading pages and generating the cover"
+                  : "Keep this page open until the upload finishes"}
+              </p>
             </>
+          ) : errorMessage ? (
+            <p className="flex items-start justify-center gap-1.5 text-destructive">
+              <AlertCircle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+              <span>{errorMessage}</span>
+            </p>
+          ) : hasCover ? (
+            <p className="flex items-center justify-center gap-1.5 text-muted-foreground">
+              <CheckCircle2 className="size-3.5 shrink-0 text-primary" aria-hidden />
+              <span className="truncate">
+                {file?.name ?? "PDF"} · {fileData?.totalPages} pages
+              </span>
+            </p>
+          ) : (
+            <p className="text-muted-foreground">
+              Upload a PDF to generate its cover automatically.
+            </p>
           )}
         </div>
       </div>
-      <div className="flex-1 flex flex-col border-2 border-border bg-background rounded-md p-4 gap-4">
-        <div className="flex flex-1 flex-col gap-4">
+
+      {/* Form column */}
+      <div className="flex min-w-0 flex-1 flex-col rounded-md border-2 border-border bg-background">
+        <div className="flex flex-1 flex-col gap-4 p-4">
           <h1 className="text-lg field-legend">File Details</h1>
           <FieldGroup>
             <form.Field name="title">
@@ -291,17 +393,20 @@ const CreateDocument = () => {
             </form.Field>
           </FieldGroup>
         </div>
-        <div className="flex gap-4 bottom-0">
+        {/* Always reachable on mobile: sticks to the bottom of the screen
+            while the form is in view, and rests below it at the end. */}
+        <div className="sticky bottom-0 z-10 flex gap-4 rounded-b-md border-t border-border bg-background/95 p-4 backdrop-blur md:static md:bg-background md:backdrop-blur-none">
           <Button className="flex-1" type="submit" disabled={!canSubmit}>
             Save
           </Button>
           <Button
             className="flex items-center justify-center"
             variant="secondary"
+            type="button"
+            aria-label="Reset form"
             onClick={(e) => {
               e.preventDefault();
-              form.reset();
-              setFile(null);
+              handleReset();
             }}
           >
             <RotateCcw />

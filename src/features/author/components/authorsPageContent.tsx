@@ -15,7 +15,7 @@ const AuthorsPageContent = () => {
   ).length;
 
   return (
-    <section className="w-full h-full flex flex-col gap-4">
+    <section className="flex w-full flex-1 flex-col gap-4">
       <SearchBar
         value={searchQuery}
         onChange={setSearchQuery}

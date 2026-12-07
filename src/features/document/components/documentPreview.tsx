@@ -13,6 +13,7 @@ import {
   contentTypesDict,
 } from "../constants";
 import AiChatLink from "@/src/features/ai/components/aiChatLink";
+import DocumentCover from "./documentCover";
 
 const DocumentPreview = ({ id }: { id: string }) => {
   const { data: document, isLoading, isError } = useFetchDocument(id);
@@ -31,6 +32,17 @@ const DocumentPreview = ({ id }: { id: string }) => {
       <div className="flex flex-wrap gap-4 items-start">
         {/* Sidebar */}
         <div className="w-full sm:w-50 flex flex-col gap-3 shrink-0">
+          {/* Cover: capped height on phones so the actions stay in view. */}
+          <div className="flex justify-center">
+            <div className="relative aspect-3/4 h-[min(40svh,18rem)] shrink-0 overflow-hidden rounded-lg border border-border sm:h-auto sm:w-full">
+              <DocumentCover
+                src={document.cover_url}
+                title={document.title}
+                sizes="(min-width: 640px) 200px, 50vw"
+                priority
+              />
+            </div>
+          </div>
           <Button className="w-full flex items-center justify-between" asChild>
             <Link href={`/dashboard/documents/${id}/read`}>
               Read now
