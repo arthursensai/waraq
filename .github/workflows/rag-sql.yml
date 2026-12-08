@@ -1,0 +1,38 @@
+name: RAG SQL tests
+
+# Runs the BGE-M3 migration and its assertion scripts against a throwaway
+# PostgreSQL + pgvector container. It never connects to Supabase.
+on:
+  pull_request:
+    paths:
+      - "scripts/seeds/rag_bge_m3_*.sql"
+      - "scripts/rag/sql-tests/**"
+      - ".github/workflows/rag-sql.yml"
+  push:
+    branches: [main, dev]
+    paths:
+      - "scripts/seeds/rag_bge_m3_*.sql"
+      - "scripts/rag/sql-tests/**"
+  workflow_dispatch:
+
+jobs:
+  rag-sql:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: "5432"
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run migration + assertions
+        run: bash scripts/rag/sql-tests/run.sh

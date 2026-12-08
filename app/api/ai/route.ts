@@ -1,10 +1,14 @@
 import { NextResponse } from "next/server";
 import { checkAuth } from "@/handlers/checkAuth";
 import { generateAiResponse } from "@/lib/ai";
-import { embedText } from "@/lib/ai/embeddings";
+import {
+  currentEmbeddingVersion,
+  getEmbeddingProvider,
+  toVectorLiteral,
+} from "@/lib/ai/embeddings";
+import { retrieveContext, type RetrievalOutcome } from "@/lib/rag/retrieval";
 
 const MAX_QUESTION_LENGTH = 1000;
-const MATCH_COUNT = 5;
 
 export const POST = checkAuth(async ({ req, supabase, user }) => {
   const body = await req.json().catch(() => null);
@@ -38,40 +42,19 @@ export const POST = checkAuth(async ({ req, supabase, user }) => {
     return NextResponse.json({ error: "Document not found" }, { status: 404 });
   }
 
-  // documents_view's exact column set is out of scope here, so rag_status is
-  // read straight from the base table (still through the user's own client,
-  // so RLS applies the same way it does everywhere else).
-  const { data: ragStatusRow } = await supabase
-    .from("documents")
-    .select("rag_status")
-    .eq("id", documentId)
-    .single();
-
-  // Retrieval: only meaningful once the document has been indexed. If it's
-  // still pending/processing/failed, fall back to metadata-only answers
-  // instead of blocking the chat.
-  let contextBlock = "";
-  if (ragStatusRow?.rag_status === "ready") {
-    try {
-      const questionEmbedding = await embedText(question);
-      const { data: matches } = await supabase.rpc("match_document_chunks", {
-        query_embedding: questionEmbedding,
-        match_document_id: documentId,
-        match_count: MATCH_COUNT,
-      });
-
-      if (matches && matches.length > 0) {
-        contextBlock = matches
-          .map(
-            (m: { content: string; page_number: number | null }) =>
-              `[Page ${m.page_number ?? "?"}]\n${m.content}`,
-          )
-          .join("\n\n");
-      }
-    } catch (err) {
-      console.error("Retrieval failed, falling back to metadata only:", err);
-    }
-  }
+  // Retrieval only ever uses chunks embedded by the CURRENT provider/model
+  // (the version string is part of the RPC filter), and the question is
+  // embedded by that same provider. Failures are surfaced, not hidden: the
+  // model is told why it has no excerpts and the response reports it.
+  const retrieval: RetrievalOutcome = await retrieveContext({
+    supabase,
+    documentId,
+    question,
+    getProvider: getEmbeddingProvider,
+    versionOf: currentEmbeddingVersion,
+    toVectorLiteral,
+  });
+  const contextBlock = retrieval.contextBlock;
 
   const prompt = `You are a helpful reading assistant inside "Waraq", a document/book library app.
 A user is currently reading the following document:
@@ -84,8 +67,8 @@ Language: ${document.content_language}
 
 ${
   contextBlock
-    ? `Here are the most relevant excerpts from the document's actual content:\n\n${contextBlock}\n\nAnswer the user's question using these excerpts whenever they're relevant.`
-    : `The document's full content hasn't been indexed yet (or nothing relevant was found), so answer using only the metadata above.`
+    ? `Here are the most relevant excerpts from the document's actual content, each labelled with its page number(s):\n\n${contextBlock}\n\nAnswer the user's question using these excerpts whenever they're relevant. Cite the page number(s) your answer comes from, like (p. 12). Only cite pages shown in the excerpts.`
+    : `${retrieval.promptNote} Answer using only the metadata above, say clearly that you could not consult the book's text, and do not invent page numbers.`
 }
 Keep the answer concise and relevant to the document. If the question can't be answered from the information you have, say so honestly instead of making something up.
 
@@ -109,7 +92,10 @@ User's question: ${question}`;
       console.error("Failed to save AI chat history:", historyError);
     }
 
-    return NextResponse.json({ answer }, { status: 200 });
+    return NextResponse.json(
+      { answer, retrieval: retrieval.status },
+      { status: 200 },
+    );
   } catch (err) {
     console.error("AI request failed:", err);
     return NextResponse.json({ error: "AI request failed" }, { status: 500 });
