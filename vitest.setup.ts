@@ -8,11 +8,16 @@ afterEach(() => {
   cleanup();
 });
 
+// Server-side tests opt out of jsdom with `// @vitest-environment node`
+// (real sockets, fetch and AbortSignal); the DOM polyfills below only apply
+// when a DOM exists.
+const isDom = typeof window !== "undefined";
+
 // Radix UI primitives (Select, AlertDialog, Dropdown, etc.) rely on a few
 // browser APIs jsdom doesn't implement. Polyfill the minimum needed so
 // components using them don't throw during render/interaction in tests.
 
-if (!window.matchMedia) {
+if (isDom && !window.matchMedia) {
   window.matchMedia = vi.fn().mockImplementation((query: string) => ({
     matches: false,
     media: query,
@@ -25,7 +30,7 @@ if (!window.matchMedia) {
   }));
 }
 
-if (!("ResizeObserver" in window)) {
+if (isDom && !("ResizeObserver" in window)) {
   class ResizeObserverStub {
     observe() {}
     unobserve() {}
@@ -35,12 +40,12 @@ if (!("ResizeObserver" in window)) {
   window.ResizeObserver = ResizeObserverStub;
 }
 
-if (!Element.prototype.hasPointerCapture) {
+if (isDom && !Element.prototype.hasPointerCapture) {
   Element.prototype.hasPointerCapture = () => false;
 }
-if (!Element.prototype.releasePointerCapture) {
+if (isDom && !Element.prototype.releasePointerCapture) {
   Element.prototype.releasePointerCapture = () => {};
 }
-if (!Element.prototype.scrollIntoView) {
+if (isDom && !Element.prototype.scrollIntoView) {
   Element.prototype.scrollIntoView = () => {};
 }
