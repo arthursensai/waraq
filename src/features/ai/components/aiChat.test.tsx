@@ -244,7 +244,7 @@ describe("AiChat — history and message actions", () => {
     await screen.findByText("Earlier question");
     await userEvent.click(screen.getByRole("button", { name: "Regenerate answer" }));
     expect(await screen.findByText("New regenerated answer")).toBeInTheDocument();
-    expect(screen.getByText("Earlier answer")).toBeInTheDocument();
+    expect(screen.getByText("answer", { selector: "strong" }).closest("p")?.textContent).toBe("Earlier answer");
     expect(screen.getByText(/couldn't be saved/)).toBeInTheDocument();
   });
 
