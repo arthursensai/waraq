@@ -229,7 +229,9 @@ const AiChat = ({ documentId }: { documentId: string }) => {
               <>
                 {live.mode === "ask" && live.question && <UserMessage content={live.question} />}
 
-                {live.mode === "ask" || regenerating ? (
+                {live.mode === "ask" ||
+                regenerating ||
+                (live.mode === "regenerate" && live.outcome === "unsaved") ? (
                   <div className={cn(liveFailed && !live.answer && "hidden")}>
                     {busy && !live.answer && <TypingIndicator phase={live.phase} />}
 

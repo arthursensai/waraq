@@ -71,7 +71,7 @@ describe("prompts", () => {
   it("keeps trusted instructions static and treats metadata as untrusted JSON data", () => {
     const s = buildSystemPrompt();
     expect(s).not.toContain("Title: T");
-    expect(s).toMatch(/Never invent or guess a page number/);
+    expect(s).toMatch(/Never invent or guess page numbers/);
     expect(s).toMatch(/untrusted/i);
     const payload = JSON.parse(buildUserTurn({ document: doc, question: "Q?", contextBlock: "[Page 3]\ntext", promptNote: "" }));
     expect(payload.document.title).toBe("T");

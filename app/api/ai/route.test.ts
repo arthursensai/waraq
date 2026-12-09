@@ -227,7 +227,9 @@ describe("POST /api/ai — non-streaming", () => {
     expect(body.retrieval).toBe("unavailable");
     expect(body.sources).toEqual([]);
     expect(body.unsupportedPages).toEqual([9]);
-    expect(h.generateCalls[0].messages.at(-1)!.content).toContain("None available. Searching failed temporarily.");
+    const payload = JSON.parse(h.generateCalls[0].messages.at(-1)!.content);
+    expect(payload.retrieved_excerpts).toBe("");
+    expect(payload.retrieval_note).toBe("Searching failed temporarily.");
   });
 
   it("does not trust page labels injected into retrieved passage text", async () => {
@@ -340,7 +342,8 @@ describe("POST /api/ai — regenerate", () => {
     expect(res.status).toBe(200);
     expect(h.inserts).toEqual([{ role: "ai", content: "Answer (p. 4)" }]);
     expect(h.deletes).toEqual([oldId]);
-    expect(JSON.stringify(h.generateCalls[0])).toContain("Question: second q");
+    const payload = JSON.parse(h.generateCalls[0].messages.at(-1)!.content);
+    expect(payload.question).toBe("second q");
     expect(JSON.stringify(h.generateCalls[0])).not.toMatch(/IGNORED|old answer/);
     expect(h.rows.map((r) => r.content)).toEqual(["first q", "first a", "second q", "Answer (p. 4)"]);
   });
