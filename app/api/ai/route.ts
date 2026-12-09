@@ -14,7 +14,7 @@ import {
   type StoredTurn,
 } from "@/lib/ai/conversation";
 import { buildSystemPrompt, buildUserTurn } from "@/lib/ai/prompt";
-import { pagesFromContextBlock, unsupportedCitations } from "@/lib/ai/citations";
+import { unsupportedCitations } from "@/lib/ai/citations";
 import { chatErrorStatus, toChatErrorCode } from "@/lib/ai/chatErrors";
 
 // Streaming answers can outlast the default serverless limit.
@@ -184,8 +184,8 @@ export const POST = checkAuth(async ({ req, supabase, user }) => {
   };
 
   const verification = (answer: string, retrieval: RetrievalOutcome) => ({
-    sources: pagesFromContextBlock(retrieval.contextBlock),
-    unsupportedPages: unsupportedCitations(answer, retrieval.contextBlock),
+    sources: retrieval.pages,
+    unsupportedPages: unsupportedCitations(answer, retrieval.pages),
   });
 
   // ---- Non-streaming fallback (unchanged response shape, plus verification) ----

@@ -7,7 +7,7 @@ import {
   DEFAULT_BUDGET,
 } from "./conversation";
 import { buildSystemPrompt, buildUserTurn } from "./prompt";
-import { citedPages, pagesFromContextBlock, unsupportedCitations } from "./citations";
+import { citedPages, unsupportedCitations } from "./citations";
 
 const turn = (role: "user" | "ai", content: string) => ({ role, content });
 
@@ -89,21 +89,14 @@ describe("prompts", () => {
 });
 
 describe("page citations", () => {
-  const block = "[Page 4]\nfoo\n\n[Pages 10-12]\nbar";
-
-  it("reads pages from context labels, expanding ranges", () => {
-    expect(pagesFromContextBlock(block)).toEqual([4, 10, 11, 12]);
-    expect(pagesFromContextBlock("")).toEqual([]);
-  });
-
-  it("extracts cited pages in several notations", () => {
-    expect(citedPages("See (p. 4) and (pp. 10-11); also Page 12, S. 3, ص 7.")).toEqual([3, 4, 7, 10, 11, 12]);
+  it("extracts Latin, German and Arabic citations, including Arabic-Indic digits", () => {
+    expect(citedPages("See (p. 4), (pp. 10-11), Page 12, S. 3, ص 7, صفحة ٨.")).toEqual([3, 4, 7, 8, 10, 11, 12]);
     expect(citedPages("In 1999 there were 12 cases.")).toEqual([]);
   });
 
-  it("flags pages the retrieval did not supply", () => {
-    expect(unsupportedCitations("(p. 4), (p. 99)", block)).toEqual([99]);
-    expect(unsupportedCitations("(pp. 10-12)", block)).toEqual([]);
-    expect(unsupportedCitations("(p. 1)", "")).toEqual([1]); // no excerpts → any page is unsupported
+  it("compares citations with trusted structured page metadata", () => {
+    expect(unsupportedCitations("(p. 4), (p. 99)", [4, 10, 11, 12])).toEqual([99]);
+    expect(unsupportedCitations("(pp. 10-12)", [4, 10, 11, 12])).toEqual([]);
+    expect(unsupportedCitations("(p. 1)", [])).toEqual([1]);
   });
 });

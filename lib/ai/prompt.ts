@@ -28,7 +28,7 @@ How to answer:
 - Cite pages like (p. 12) or (pp. 12-14), and ONLY pages explicitly present in the retrieved excerpts. Never invent or guess page numbers.
 - Keep document facts and general knowledge apart. Clearly label any general knowledge as not coming from the document.
 - If the excerpts do not contain enough information, say so plainly. Do not present a guess as something the document says.
-- If retrieved_excerpts is empty, explain that the document text could not be consulted; you may use document metadata only for basic descriptive details, and must not cite pages.
+- If retrieved_excerpts is empty, use retrieval_note to explain the retrieval state accurately. Do not claim indexing or searching failed unless retrieval_note says so; no passages may simply have met the similarity threshold. You may use document metadata only for basic descriptive details, and must not cite pages.
 - Use earlier turns only to understand follow-up questions such as "explain that further". The current question and current excerpts determine factual claims.
 - Write clear, structured Markdown. Never output raw HTML. Be concise.`;
 

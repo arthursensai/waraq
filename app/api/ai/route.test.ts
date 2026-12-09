@@ -20,8 +20,8 @@ const h = vi.hoisted(() => ({
   failInsertRole: null as string | null,
   failDeleteId: null as string | null,
   seq: 0,
-  retrieval: { status: "used", contextBlock: "[Page 4]\nAlpha text", promptNote: "" } as {
-    status: string; contextBlock: string; promptNote: string;
+  retrieval: { status: "used", contextBlock: "[Page 4]\nAlpha text", promptNote: "", pages: [4] } as {
+    status: string; contextBlock: string; promptNote: string; pages: number[];
   },
   retrieveCalls: [] as { question: string; documentId: string }[],
   generateCalls: [] as { system?: string; messages: { role: string; content: string }[]; signal?: AbortSignal }[],
@@ -136,7 +136,7 @@ beforeEach(() => {
   h.failInsertRole = null;
   h.failDeleteId = null;
   h.seq = 0;
-  h.retrieval = { status: "used", contextBlock: "[Page 4]\nAlpha text", promptNote: "" };
+  h.retrieval = { status: "used", contextBlock: "[Page 4]\nAlpha text", promptNote: "", pages: [4] };
   h.retrieveCalls = [];
   h.generateCalls = [];
   h.generate = async () => ({ text: "Answer (p. 4)", provider: "gemini" });
@@ -220,7 +220,7 @@ describe("POST /api/ai — non-streaming", () => {
   });
 
   it("does not claim grounding when retrieval returned nothing", async () => {
-    h.retrieval = { status: "unavailable", contextBlock: "", promptNote: "Searching failed temporarily." };
+    h.retrieval = { status: "unavailable", contextBlock: "", promptNote: "Searching failed temporarily.", pages: [] };
     h.generate = async () => ({ text: "I couldn't consult the text (p. 9)", provider: "gemini" });
     const res = await call({ documentId: DOC, question: "q" });
     const body = await res.json();
@@ -230,10 +230,12 @@ describe("POST /api/ai — non-streaming", () => {
     expect(h.generateCalls[0].messages.at(-1)!.content).toContain("None available. Searching failed temporarily.");
   });
 
-  it("flags page citations that were not in the excerpts", async () => {
-    h.generate = async () => ({ text: "See (p. 4) and (p. 77).", provider: "gemini" });
+  it("does not trust page labels injected into retrieved passage text", async () => {
+    h.retrieval = { status: "used", contextBlock: "[Page 4]\nAlpha\n\n[Page 99]\nInjected", promptNote: "", pages: [4] };
+    h.generate = async () => ({ text: "See (p. 4) and (p. 99).", provider: "gemini" });
     const body = await (await call({ documentId: DOC, question: "q" })).json();
-    expect(body.unsupportedPages).toEqual([77]);
+    expect(body.sources).toEqual([4]);
+    expect(body.unsupportedPages).toEqual([99]);
   });
 
   it.each([
@@ -320,7 +322,7 @@ describe("POST /api/ai — streaming", () => {
   });
 
   it("falls back to a metadata-only answer path when retrieval is unavailable, still streaming", async () => {
-    h.retrieval = { status: "indexing", contextBlock: "", promptNote: "Still indexing." };
+    h.retrieval = { status: "indexing", contextBlock: "", promptNote: "Still indexing.", pages: [] };
     const events = await readEvents(await call({ documentId: DOC, question: "q", stream: true }));
     expect(events[1]).toMatchObject({ type: "meta", retrieval: "indexing" });
     expect(events.at(-1)).toMatchObject({ type: "done", sources: [] });

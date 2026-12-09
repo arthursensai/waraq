@@ -27,11 +27,14 @@ describe('retrieveContext', () => {
     expect(s.eq).toHaveBeenCalledWith('embedding_version', currentEmbeddingVersion(provider))
     expect(out.status).toBe('used')
     expect(out.contextBlock).toBe('[Pages 12-13]\nText')
+    expect(out.pages).toEqual([12, 13])
   })
 
   it('labels single pages', async () => {
     const s = makeSupabase({ state: { status: 'ready' }, matches: [{ content: 'X', page_start: 4, page_end: 4 }] })
-    expect((await run(s.client)).contextBlock).toBe('[Page 4]\nX')
+    const out = await run(s.client)
+    expect(out.contextBlock).toBe('[Page 4]\nX')
+    expect(out.pages).toEqual([4])
   })
 
   it.each(['pending', 'extracting', 'embedding'])('reports indexing without embedding the question (%s)', async (status) => {
