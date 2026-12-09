@@ -109,7 +109,7 @@ export const useAiChat = (documentId: string) => {
           if (event.type === "delta") text += event.text;
           if (event.type === "done" || event.type === "error") finished = true;
           if (event.type === "done" && event.persisted && text) {
-            let answerId = crypto.randomUUID();
+            const answerId = crypto.randomUUID();
             const userCreatedAt = new Date();
             const aiCreatedAt = new Date(userCreatedAt.getTime() + 1);
             queryClient.setQueryData<ChatMessageRow[]>(key, (rows = []) => {
