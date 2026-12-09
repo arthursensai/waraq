@@ -17,15 +17,14 @@ export default function DashboardMain({
   toaster,
 }: DashboardMainProps) {
   const pathname = usePathname();
-  const isReaderRoute = /^\/dashboard\/documents\/[^/]+\/read$/.test(
-    pathname,
-  );
+  const isReaderRoute =
+    /^\/dashboard\/documents\/[^/]+\/read(?:\/askAi)?$/.test(pathname);
 
   return (
     <main
       className={
         isReaderRoute
-          ? "flex h-svh min-h-0 flex-1 flex-col overflow-hidden"
+          ? "flex h-dvh min-h-0 flex-1 flex-col overflow-hidden"
           : "flex min-h-svh flex-1 min-w-0 flex-col"
       }
     >

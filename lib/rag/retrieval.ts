@@ -15,6 +15,7 @@ export type RetrievalOutcome = {
   status: RetrievalStatus;
   contextBlock: string;
   promptNote: string;
+  pages: number[];
 };
 
 type Match = {
@@ -45,8 +46,12 @@ export const retrieveContext = async (args: {
   toVectorLiteral: (v: number[]) => string;
 }): Promise<RetrievalOutcome> => {
   const { supabase, documentId, question } = args;
-  const outcome = (status: RetrievalStatus, promptNote: string, contextBlock = "") =>
-    ({ status, promptNote, contextBlock }) satisfies RetrievalOutcome;
+  const outcome = (
+    status: RetrievalStatus,
+    promptNote: string,
+    contextBlock = "",
+    pages: number[] = [],
+  ) => ({ status, promptNote, contextBlock, pages }) satisfies RetrievalOutcome;
 
   try {
     const provider = args.getProvider();
@@ -83,10 +88,17 @@ export const retrieveContext = async (args: {
     if (!matches || matches.length === 0) {
       return outcome("no_matches", "No passages in the document were similar enough to the question.");
     }
-    const block = (matches as Match[])
+    const structuredMatches = matches as Match[];
+    const block = structuredMatches
       .map((m) => `[${formatPages(m.page_start, m.page_end)}]\n${m.content}`)
       .join("\n\n");
-    return outcome("used", "", block);
+    const pages = [...new Set(structuredMatches.flatMap(({ page_start, page_end }) =>
+      Number.isInteger(page_start) && Number.isInteger(page_end) &&
+      page_start > 0 && page_end >= page_start && page_end - page_start <= 500
+        ? Array.from({ length: page_end - page_start + 1 }, (_, i) => page_start + i)
+        : [],
+    ))].sort((a, b) => a - b);
+    return outcome("used", "", block, pages);
   } catch (err) {
     console.error("Retrieval failed, falling back to metadata only:", err);
     return outcome("unavailable", "Searching the document's text failed temporarily.");

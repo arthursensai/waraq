@@ -1,16 +1,12 @@
-import { GoogleGenAI } from "@google/genai";
+import { generateChat } from "./llm";
 
-const AI_MODEL = "gemini-3.6-flash";
+export * from "./llm";
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-
+/**
+ * Single-prompt helper kept for backwards compatibility. Provider selection,
+ * fallback and timeouts are handled in ./llm.
+ */
 export const generateAiResponse = async (input: string): Promise<string> => {
-  const response = await ai.models.generateContent({
-    model: AI_MODEL,
-    contents: input,
-  });
-
-  return response.text ?? "";
+  const { text } = await generateChat({ messages: [{ role: "user", content: input }] });
+  return text;
 };
-
-export default ai;

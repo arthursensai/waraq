@@ -1,6 +1,10 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import AiChat from "@/src/features/ai/components/aiChat";
 import { getDocumentMetadata } from "@/lib/metadata/dashboard";
+
+export const viewport: Viewport = {
+  interactiveWidget: "resizes-content",
+};
 
 export async function generateMetadata({
   params,

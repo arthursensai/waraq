@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/client";
+import { ChatStreamError, parseNdjson, type ChatStreamEvent } from "./lib/stream";
 
 export type ChatMessageRow = {
   id: string;
@@ -54,13 +55,25 @@ export const clearChatHistory = async (documentId: string) => {
   return documentId;
 };
 
-export const askAi = async ({
-  documentId,
-  question,
-}: {
+export class AiRequestError extends Error {
+  constructor(
+    readonly code: string,
+    readonly status?: number,
+  ) {
+    super(code);
+    this.name = "AiRequestError";
+  }
+}
+
+export type AskAiArgs = {
   documentId: string;
-  question: string;
-}) => {
+  /** Ignored when regenerate is true: the server re-answers its stored last question. */
+  question?: string;
+  regenerate?: boolean;
+  signal?: AbortSignal;
+};
+
+const authedPost = async (body: Record<string, unknown>, signal?: AbortSignal) => {
   const supabase = createClient();
 
   const {
@@ -69,23 +82,75 @@ export const askAi = async ({
   } = await supabase.auth.getSession();
 
   if (sessionError || !session?.access_token) {
-    throw new Error("No user session found");
+    throw new AiRequestError("unauthorized", 401);
   }
 
-  const res = await fetch("/api/ai", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${session.access_token}`,
-    },
-    body: JSON.stringify({ documentId, question }),
-  });
-
-  const data = await res.json();
+  let res: Response;
+  try {
+    res = await fetch("/api/ai", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${session.access_token}`,
+      },
+      body: JSON.stringify(body),
+      signal,
+    });
+  } catch (err) {
+    if (err instanceof Error && err.name === "AbortError") throw err;
+    throw new AiRequestError("network");
+  }
 
   if (!res.ok) {
-    throw new Error(data?.error || "AI request failed");
+    const data = await res.json().catch(() => null);
+    throw new AiRequestError(
+      typeof data?.code === "string" ? data.code : res.status === 401 ? "unauthorized" : "unavailable",
+      res.status,
+    );
   }
-
-  return data.answer as string;
+  return res;
 };
+
+export type AskAiResult = {
+  answer: string;
+  retrieval: string;
+  persisted: boolean;
+  sources: number[];
+  unsupportedPages: number[];
+};
+
+/** Non-streaming request (fallback when the browser or a proxy can't stream). */
+export const askAi = async ({ documentId, question, regenerate, signal }: AskAiArgs): Promise<AskAiResult> => {
+  const res = await authedPost({ documentId, question, regenerate }, signal);
+  const data = await res.json().catch(() => null);
+  if (typeof data?.answer !== "string") throw new AiRequestError("unavailable");
+  return {
+    answer: data.answer,
+    retrieval: typeof data.retrieval === "string" ? data.retrieval : "unavailable",
+    persisted: data.persisted === true,
+    sources: Array.isArray(data.sources) ? data.sources : [],
+    unsupportedPages: Array.isArray(data.unsupportedPages) ? data.unsupportedPages : [],
+  };
+};
+
+/**
+ * Streaming request: yields events as they arrive. Throws AiRequestError
+ * (code "no_stream" when the response has no readable body) or AbortError.
+ */
+export async function* streamAi({
+  documentId,
+  question,
+  regenerate,
+  signal,
+}: AskAiArgs): AsyncGenerator<ChatStreamEvent, void, void> {
+  const res = await authedPost({ documentId, question, regenerate, stream: true }, signal);
+  if (!res.body) throw new AiRequestError("no_stream");
+  try {
+    yield* parseNdjson(res.body);
+  } catch (err) {
+    if (err instanceof Error && err.name === "AbortError") throw err;
+    if (err instanceof ChatStreamError) throw new AiRequestError(err.code);
+    // Connection dropped mid-stream.
+    throw new AiRequestError("interrupted");
+  }
+}
